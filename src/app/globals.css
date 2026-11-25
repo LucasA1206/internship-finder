@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f7f5f0;
+  --bg-card: #ffffff;
+  --ink: #141413;
+  --ink-muted: #5c5b57;
+  --border: #e4e0d8;
+  --accent: #c84b31;
+  --sage: #1b6b4a;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink);
+  font-feature-settings: "ss01" on, "cv01" on;
+}

@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Auth.js (NextAuth v5) ---
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// --- Domain Models ---
+enum CompanyStatus {
+  DISCOVERED
+  CONTACT_FOUND
+  DRAFTED
+  APPROVED
+  SENT
+  REPLIED
+  FOLLOW_UP_DUE
+  CLOSED
+  SKIPPED
+}
+
+enum ContactConfidence {
+  VERIFIED
+  LIKELY
+  GUESSED
+}
+
+enum EmailKind {
+  INITIAL
+  FOLLOW_UP
+}
+
+enum EmailStatus {
+  DRAFTED
+  APPROVED
+  SENT
+  REPLIED
+  BOUNCED
+  SKIPPED
+}
+
+enum JobStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model Company {
+  id              String        @id @default(cuid())
+  name            String
+  domain          String        @unique
+  websiteUrl      String
+  careersUrl      String?
+  source          String
+  location        String?
+  isAustralia     Boolean       @default(false)
+  sizeMin         Int?
+  sizeMax         Int?
+  stage           String?
+  industry        String?
+  productSummary  String?       @db.Text
+  realFact        String?       @db.Text
+  techStack       String[]
+  fitScore        Int           @default(0)
+  scoreReasons    Json          @default("[]")
+  status          CompanyStatus @default(DISCOVERED)
+  skipReason      String?
+  lastContactedAt DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  contacts       Contact[]
+  resumeVersions ResumeVersion[]
+  emails         Email[]
+  events         Event[]
+
+  @@index([status])
+  @@index([fitScore])
+}
+
+model Contact {
+  id         String            @id @default(cuid())
+  companyId  String
+  name       String?
+  role       String?
+  email      String
+  confidence ContactConfidence
+  sourceUrl  String?
+  suppressed Boolean           @default(false)
+  bounced    Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  emails  Email[]
+
+  @@unique([companyId, email])
+  @@index([email])
+}
+
+model ResumeVersion {
+  id              String   @id @default(cuid())
+  companyId       String
+  blobUrl         String
+  fileName        String   @default("Lucas_Ableson_Resume.pdf")
+  selectedItemIds Json
+  diffFromMaster  Json
+  factCheckPassed Boolean  @default(false)
+  factCheckErrors Json     @default("[]")
+  createdAt       DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  emails  Email[]
+}
+
+model Email {
+  id              String      @id @default(cuid())
+  companyId       String
+  contactId       String
+  resumeVersionId String?
+  kind            EmailKind   @default(INITIAL)
+  subject         String
+  body            String      @db.Text
+  citedFactIds    Json        @default("[]")
+  lintPassed      Boolean     @default(false)
+  factCheckPassed Boolean     @default(false)
+  humanized       Boolean     @default(false)
+  status          EmailStatus @default(DRAFTED)
+  gmailDraftId    String?
+  gmailMessageId  String?
+  gmailThreadId   String?
+  draftedAt       DateTime    @default(now())
+  approvedAt      DateTime?
+  sentAt          DateTime?
+  repliedAt       DateTime?
+  followUpDueAt   DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contact       Contact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  resumeVersion ResumeVersion? @relation(fields: [resumeVersionId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([gmailThreadId])
+}
+
+model Suppression {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  domain    String?
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([domain])
+}
+
+model JobRun {
+  id             String    @id @default(cuid())
+  jobType        String
+  status         JobStatus @default(RUNNING)
+  processedCount Int       @default(0)
+  cursor         Json?
+  error          String?   @db.Text
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  events Event[]
+
+  @@index([jobType, startedAt])
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  companyId String?
+  jobRunId  String?
+  type      String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  jobRun  JobRun?  @relation(fields: [jobRunId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([companyId, createdAt])
+}
+
+model AppSettings {
+  id              String   @id @default("default")
+  autoSendEnabled Boolean  @default(false)
+  killSwitch      Boolean  @default(false)
+  dailySendCap    Int      @default(10)
+  dryRun          Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+}

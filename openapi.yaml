@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: internship-finder API
+  version: 0.1.0
+  description: Single-user internship discovery, resume tailoring, and Gmail outreach API.
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+  /api/cron/daily:
+    get:
+      summary: Daily cron batch (poll replies + discover & draft)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Cron batch completed
+        "401":
+          description: Invalid CRON_SECRET
+  /api/pipeline/run:
+    post:
+      summary: Trigger a manual pipeline batch or reply poll
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                useFakeFixtures:
+                  type: boolean
+                pollOnly:
+                  type: boolean
+                limit:
+                  type: integer
+      responses:
+        "200":
+          description: Batch completed
+        "401":
+          description: Unauthorized
+  /api/companies:
+    get:
+      summary: List companies with contacts, resumes, emails, and events
+      responses:
+        "200":
+          description: Company list
+  /api/emails/{id}/approve:
+    post:
+      summary: Approve and send a drafted email
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                body:
+                  type: string
+      responses:
+        "200":
+          description: Email sent
+        "400":
+          description: Guardrail or send cap failure
+  /api/emails/{id}/skip:
+    post:
+      summary: Skip a drafted email and close the company
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Email skipped
+  /api/settings:
+    get:
+      summary: Get outreach settings and today's send count
+      responses:
+        "200":
+          description: Settings object
+    patch:
+      summary: Update outreach settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dryRun:
+                  type: boolean
+                autoSendEnabled:
+                  type: boolean
+                killSwitch:
+                  type: boolean
+                dailySendCap:
+                  type: integer
+      responses:
+        "200":
+          description: Updated settings
+  /api/export/csv:
+    get:
+      summary: Export pipeline data as CSV
+      responses:
+        "200":
+          description: CSV file
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

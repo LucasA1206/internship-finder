@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-01-01",
+  "identity": {
+    "name": "Example Student",
+    "phone": "0400000000",
+    "email": "student@example.com",
+    "github": "https://github.com/example",
+    "location": "Sydney, Australia",
+    "degree_summary": "Second-year Software Engineering student",
+    "work_rights": "Full Australian work rights",
+    "availability": "Full-time from January 2027"
+  },
+  "metrics": [],
+  "experience": [],
+  "projects": [],
+  "education": [],
+  "awards": [],
+  "skills": {
+    "languages": [],
+    "tools_and_platforms": [],
+    "transferable": []
+  }
+}
