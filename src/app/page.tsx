@@ -38,8 +38,9 @@ export default async function HomePage() {
               <strong>Gmail Read-Only:</strong> Polls your outreach threads to detect replies and bounces automatically.
             </li>
             <li>
-              <strong>Single-User Access:</strong> Restricted exclusively to the authorised owner account. Data is never
-              sold or shared for advertising.
+              <strong>Single-User Access &amp; Compliance:</strong> Restricted exclusively to the authorised owner
+              account. This is a text-only job-search productivity tool (no image generation or media processing) and
+              adheres to the Google APIs Terms of Service and Limited Use policy.
             </li>
           </ul>
         </div>
