@@ -31,6 +31,22 @@ export default async function LoginPage() {
             Sign in with Google
           </button>
         </form>
+
+        <div className="mt-6 pt-4 border-t border-[#e4e0d8] flex items-center justify-center gap-4 text-xs text-[#5c5b57]">
+          <a
+            href={process.env.NEXT_PUBLIC_PRIVACY_URL || "/privacy"}
+            className="hover:text-[#141413] underline underline-offset-2"
+          >
+            Privacy Policy
+          </a>
+          <span>·</span>
+          <a
+            href={process.env.NEXT_PUBLIC_TERMS_URL || "/terms"}
+            className="hover:text-[#141413] underline underline-offset-2"
+          >
+            Terms of Service
+          </a>
+        </div>
       </div>
     </main>
   );

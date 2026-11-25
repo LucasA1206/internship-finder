@@ -558,6 +558,24 @@ export default function DashboardClient({ userEmail }: { userEmail: string }) {
           </div>
         </div>
       ) : null}
+
+      <footer className="border-t border-[#e4e0d8] bg-white px-6 py-3 flex items-center justify-between text-xs text-[#5c5b57]">
+        <span>internship-finder</span>
+        <div className="flex items-center gap-4">
+          <a
+            href={process.env.NEXT_PUBLIC_PRIVACY_URL || "/privacy"}
+            className="hover:text-[#141413] underline underline-offset-2"
+          >
+            Privacy Policy
+          </a>
+          <a
+            href={process.env.NEXT_PUBLIC_TERMS_URL || "/terms"}
+            className="hover:text-[#141413] underline underline-offset-2"
+          >
+            Terms of Service
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }
