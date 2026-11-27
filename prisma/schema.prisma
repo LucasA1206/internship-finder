@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE1_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE1_POSTGRES_PRISMA_URL")
+  directUrl = env("DATABASE1_POSTGRES_URL_NON_POOLING")
 }
 
 // --- Auth.js (NextAuth v5) ---
