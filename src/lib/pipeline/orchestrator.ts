@@ -319,7 +319,7 @@ export async function approveAndSendEmail(emailId: string, mode: "APPROVAL" | "A
   const settings = await getOrInitSettings();
   const email = await prisma.email.findUnique({
     where: { id: emailId },
-    include: { company: true, contact: true },
+    include: { company: true, contact: true, resumeVersion: true },
   });
 
   if (!email) throw new Error("Email not found");
@@ -351,11 +351,20 @@ export async function approveAndSendEmail(emailId: string, mode: "APPROVAL" | "A
     throw new Error(capCheck.reason);
   }
 
+  let attachmentBytes: Buffer | undefined;
+  if (email.resumeVersion?.blobUrl?.startsWith("http")) {
+    const pdfRes = await fetch(email.resumeVersion.blobUrl).catch(() => null);
+    if (pdfRes?.ok) {
+      attachmentBytes = Buffer.from(await pdfRes.arrayBuffer());
+    }
+  }
+
   const sent = await sendGmailDraft({
     draftId: email.gmailDraftId ?? "",
     to: email.contact.email,
     subject: email.subject,
     body: email.body,
+    attachmentBytes,
     dryRun: settings.dryRun,
   });
 

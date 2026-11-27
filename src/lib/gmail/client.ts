@@ -77,27 +77,20 @@ export async function createGmailDraft(params: {
   const targetTo = params.dryRun ? owner : params.to;
   const finalSubject = params.dryRun ? `[DRY-RUN] ${params.subject}` : params.subject;
 
-  try {
-    const gmail = await getGmailClient();
-    const raw = encodeMimeMessage({
-      from: owner,
-      to: targetTo,
-      subject: finalSubject,
-      body: params.body,
-      attachmentName: "Lucas_Ableson_Resume.pdf",
-      attachmentBytes: params.attachmentBytes,
-    });
-    const res = await gmail.users.drafts.create({
-      userId: "me",
-      requestBody: { message: { raw } },
-    });
-    return { draftId: res.data.id ?? `draft_${Date.now()}` };
-  } catch (err) {
-    if (params.dryRun) {
-      return { draftId: `dry_draft_${Date.now()}` };
-    }
-    throw err;
-  }
+  const gmail = await getGmailClient();
+  const raw = encodeMimeMessage({
+    from: owner,
+    to: targetTo,
+    subject: finalSubject,
+    body: params.body,
+    attachmentName: "Lucas_Ableson_Resume.pdf",
+    attachmentBytes: params.attachmentBytes,
+  });
+  const res = await gmail.users.drafts.create({
+    userId: "me",
+    requestBody: { message: { raw } },
+  });
+  return { draftId: res.data.id ?? `draft_${Date.now()}` };
 }
 
 export async function sendGmailDraft(params: {
@@ -109,15 +102,8 @@ export async function sendGmailDraft(params: {
   dryRun: boolean;
 }): Promise<{ messageId: string; threadId: string }> {
   const owner = getAllowedEmail();
-
-  if (params.dryRun && params.draftId.startsWith("dry_draft_")) {
-    return {
-      messageId: `dry_msg_${Date.now()}`,
-      threadId: `dry_thread_${Date.now()}`,
-    };
-  }
-
   const gmail = await getGmailClient();
+
   if (params.dryRun) {
     const raw = encodeMimeMessage({
       from: owner,
@@ -132,8 +118,8 @@ export async function sendGmailDraft(params: {
       requestBody: { raw },
     });
     return {
-      messageId: res.data.id ?? `dry_msg_${Date.now()}`,
-      threadId: res.data.threadId ?? `dry_thread_${Date.now()}`,
+      messageId: res.data.id ?? "",
+      threadId: res.data.threadId ?? "",
     };
   }
 
