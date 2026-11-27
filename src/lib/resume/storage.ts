@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { put } from "@vercel/blob";
 
@@ -15,7 +16,7 @@ export async function storeResumePdf(companyId: string, pdfBuffer: Buffer): Prom
     return blob.url;
   }
 
-  const localDir = path.join(process.cwd(), "tmp", "blobs", companyId);
+  const localDir = path.join(os.tmpdir(), "internship-finder-blobs", companyId);
   fs.mkdirSync(localDir, { recursive: true });
   const localPath = path.join(localDir, "Lucas_Ableson_Resume.pdf");
   fs.writeFileSync(localPath, pdfBuffer);

@@ -365,6 +365,16 @@ export async function approveAndSendEmail(emailId: string, mode: "APPROVAL" | "A
       attachmentBytes = Buffer.from(await pdfRes.arrayBuffer());
     }
   }
+  if (!attachmentBytes) {
+    const profile = loadMasterProfile();
+    const tailored = selectTailoredResume(profile, {
+      name: email.company.name,
+      industry: email.company.industry,
+      techStack: email.company.techStack,
+      productSummary: email.company.productSummary,
+    });
+    attachmentBytes = await renderResumePdfBuffer(profile, tailored);
+  }
 
   const sent = await sendGmailDraft({
     draftId: email.gmailDraftId ?? "",

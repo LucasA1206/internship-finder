@@ -76,8 +76,9 @@ Pages:
 ${joined}`;
 
     const res = await model.generateContent(prompt);
-    const text = res.response.text().replace(/```json|```/g, "").trim();
-    return JSON.parse(text) as CompanyEnrichment;
+    const rawText = res.response.text().replace(/```json|```/g, "").trim();
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/)?.[0] ?? rawText;
+    return JSON.parse(jsonMatch) as CompanyEnrichment;
   }
 
   async draftColdEmail(input: EmailDraftInput): Promise<EmailDraftOutput> {
@@ -109,8 +110,9 @@ Structure:
 Return strict JSON: { "subject": string, "body": string, "citedFactIds": string[] }`;
 
     const res = await model.generateContent(prompt);
-    const text = res.response.text().replace(/```json|```/g, "").trim();
-    return JSON.parse(text) as EmailDraftOutput;
+    const rawText = res.response.text().replace(/```json|```/g, "").trim();
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/)?.[0] ?? rawText;
+    return JSON.parse(jsonMatch) as EmailDraftOutput;
   }
 
   async humanizeText(text: string): Promise<string> {

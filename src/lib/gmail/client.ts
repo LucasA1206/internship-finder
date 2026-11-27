@@ -35,11 +35,12 @@ export function encodeMimeMessage(params: {
   attachmentName?: string;
   attachmentBytes?: Buffer;
 }): string {
+  const clean = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
   const boundary = `boundary_${Date.now().toString(36)}`;
   const lines = [
-    `From: ${params.from}`,
-    `To: ${params.to}`,
-    `Subject: ${params.subject}`,
+    `From: ${clean(params.from)}`,
+    `To: ${clean(params.to)}`,
+    `Subject: ${clean(params.subject)}`,
     "MIME-Version: 1.0",
   ];
 
@@ -121,6 +122,22 @@ export async function sendGmailDraft(params: {
       messageId: res.data.id ?? "",
       threadId: res.data.threadId ?? "",
     };
+  }
+
+  if (params.draftId) {
+    const raw = encodeMimeMessage({
+      from: owner,
+      to: params.to,
+      subject: params.subject,
+      body: params.body,
+      attachmentName: "Lucas_Ableson_Resume.pdf",
+      attachmentBytes: params.attachmentBytes,
+    });
+    await gmail.users.drafts.update({
+      userId: "me",
+      id: params.draftId,
+      requestBody: { message: { raw } },
+    });
   }
 
   const res = await gmail.users.drafts.send({
