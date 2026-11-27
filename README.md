@@ -54,7 +54,7 @@ flowchart TD
    npm install
    ```
 2. **Configure environment:**
-   Copy `.env.example` to `.env.local` and fill in `DATABASE_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CRON_SECRET`, and `GEMINI_API_KEY`.
+   Copy `.env.example` to `.env.local` and fill in `DATABASE1_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CRON_SECRET`, and `GEMINI_API_KEY`.
    - Copy `data/master-profile.example.json` to `data/master-profile.json` (gitignored) and populate your verified profile.
    - In Google Cloud Console, set your OAuth consent screen to **In production** so refresh tokens do not expire after 7 days.
 3. **Push database schema:**
