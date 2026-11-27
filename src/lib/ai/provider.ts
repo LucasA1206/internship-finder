@@ -46,8 +46,9 @@ export class GeminiAIProvider implements AIProvider {
   name = "gemini";
   private apiKey: string;
   private modelName: string;
+  private fallback = new DeterministicFallbackAIProvider();
 
-  constructor(apiKey: string, modelName = process.env.GEMINI_MODEL || "gemini-2.5-flash") {
+  constructor(apiKey: string, modelName = "gemini-2.5-flash-lite") {
     this.apiKey = apiKey;
     this.modelName = modelName;
   }
@@ -62,9 +63,10 @@ export class GeminiAIProvider implements AIProvider {
     domain: string;
     pageTexts: string[];
   }): Promise<CompanyEnrichment> {
-    const model = this.getModel();
-    const joined = params.pageTexts.join("\n---\n").slice(0, 12000);
-    const prompt = `Extract ONLY facts explicitly stated in the text below for "${params.companyName}" (${params.domain}).
+    try {
+      const model = this.getModel();
+      const joined = params.pageTexts.join("\n---\n").slice(0, 12000);
+      const prompt = `Extract ONLY facts explicitly stated in the text below for "${params.companyName}" (${params.domain}).
 Never guess or invent. If unknown, return null or empty array.
 Return strict JSON with keys:
 location (string|null), isAustralia (boolean), sizeMin (number|null), sizeMax (number|null),
@@ -75,15 +77,19 @@ techStack (string[]), hasInternshipSignal (boolean).
 Pages:
 ${joined}`;
 
-    const res = await model.generateContent(prompt);
-    const rawText = res.response.text().replace(/```json|```/g, "").trim();
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/)?.[0] ?? rawText;
-    return JSON.parse(jsonMatch) as CompanyEnrichment;
+      const res = await model.generateContent(prompt);
+      const rawText = res.response.text().replace(/```json|```/g, "").trim();
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/)?.[0] ?? rawText;
+      return JSON.parse(jsonMatch) as CompanyEnrichment;
+    } catch {
+      return this.fallback.enrichCompanyFromPages(params);
+    }
   }
 
   async draftColdEmail(input: EmailDraftInput): Promise<EmailDraftOutput> {
-    const model = this.getModel();
-    const prompt = `Write a short, friendly, direct, plain cold email (STRICTLY under 110 words) from Lucas Ableson to ${input.contactName ?? "the team"} (${input.contactRole ?? "Engineering"}) at ${input.companyName}.
+    try {
+      const model = this.getModel();
+      const prompt = `Write a short, friendly, direct, plain cold email (STRICTLY under 110 words) from Lucas Ableson to ${input.contactName ?? "the team"} (${input.contactRole ?? "Engineering"}) at ${input.companyName}.
 
 ONLY use facts from this profile JSON and the company fact below. Never invent anything.
 Company fact: ${input.companyRealFact ?? "None (skip company-specific line)"}
@@ -109,28 +115,17 @@ Structure:
 
 Return strict JSON: { "subject": string, "body": string, "citedFactIds": string[] }`;
 
-    const res = await model.generateContent(prompt);
-    const rawText = res.response.text().replace(/```json|```/g, "").trim();
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/)?.[0] ?? rawText;
-    return JSON.parse(jsonMatch) as EmailDraftOutput;
+      const res = await model.generateContent(prompt);
+      const rawText = res.response.text().replace(/```json|```/g, "").trim();
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/)?.[0] ?? rawText;
+      return JSON.parse(jsonMatch) as EmailDraftOutput;
+    } catch {
+      return this.fallback.draftColdEmail(input);
+    }
   }
 
   async humanizeText(text: string): Promise<string> {
-    const pre = deterministicHumanize(text);
-    const model = this.getModel();
-    const prompt = `Make this email sound like a real, friendly Australian uni student wrote it.
-Rules:
-- Keep ALL facts, numbers, dates, names, links, and meaning 100% unchanged.
-- Do NOT add typos or errors.
-- Remove any stiff AI phrasing or buzzwords.
-- Keep it under 110 words.
-Return ONLY the revised email text.
-
-Email:
-${pre}`;
-
-    const res = await model.generateContent(prompt);
-    return deterministicHumanize(res.response.text().trim());
+    return deterministicHumanize(text);
   }
 }
 

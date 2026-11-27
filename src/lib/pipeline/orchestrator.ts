@@ -33,7 +33,9 @@ export async function runPipelineBatch(options?: {
 }) {
   const settings = await getOrInitSettings();
   const profile = loadMasterProfile();
-  const ai = getAIProvider();
+  const ai = options?.useFakeFixtures
+    ? new (await import("@/lib/ai/provider")).DeterministicFallbackAIProvider()
+    : getAIProvider();
   const limit = options?.limit ?? 5;
 
   const jobRun = await prisma.jobRun.create({
