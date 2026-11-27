@@ -51,8 +51,15 @@ export async function runPipelineBatch(options?: {
 
     for (const seed of seeds) {
       const domain = normalizeDomain(seed.domain);
-      const existing = await prisma.company.findUnique({ where: { domain } });
-      if (existing && existing.status !== "DISCOVERED") {
+      const existing = await prisma.company.findUnique({
+        where: { domain },
+        include: { emails: { take: 1 } },
+      });
+      if (
+        existing &&
+        (existing.emails.length > 0 ||
+          (existing.status !== "DISCOVERED" && existing.status !== "CONTACT_FOUND"))
+      ) {
         continue;
       }
 

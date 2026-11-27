@@ -14,15 +14,22 @@ export async function POST(req: NextRequest) {
     pollOnly?: boolean;
   };
 
-  if (body.pollOnly) {
-    const replies = await pollRepliesAndFollowUps();
-    return NextResponse.json({ ok: true, replies });
+  try {
+    if (body.pollOnly) {
+      const replies = await pollRepliesAndFollowUps();
+      return NextResponse.json({ ok: true, replies });
+    }
+
+    const batch = await runPipelineBatch({
+      useFakeFixtures: Boolean(body.useFakeFixtures),
+      limit: typeof body.limit === "number" ? body.limit : 5,
+    });
+
+    return NextResponse.json({ ok: true, batch });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Pipeline batch failed" },
+      { status: 500 }
+    );
   }
-
-  const batch = await runPipelineBatch({
-    useFakeFixtures: Boolean(body.useFakeFixtures),
-    limit: typeof body.limit === "number" ? body.limit : 5,
-  });
-
-  return NextResponse.json({ ok: true, batch });
 }
