@@ -16,6 +16,8 @@ export const MasterProfileSchema = z.object({
     phone: z.string(),
     email: z.string().email(),
     github: z.string().url(),
+    linkedin: z.string().url().optional(),
+    portfolio: z.string().url().optional(),
     location: z.string(),
     degree_summary: z.string(),
     work_rights: z.string(),
@@ -77,6 +79,9 @@ export const MasterProfileSchema = z.object({
     languages: z.array(
       z.object({ id: z.string(), name: z.string(), tags: z.array(z.string()) })
     ),
+    frameworks_and_testing: z
+      .array(z.object({ id: z.string(), name: z.string(), tags: z.array(z.string()) }))
+      .optional(),
     tools_and_platforms: z.array(
       z.object({ id: z.string(), name: z.string(), tags: z.array(z.string()) })
     ),
@@ -148,6 +153,7 @@ export function buildFactIndex(profile: MasterProfile): Map<string, string> {
     map.set(award.id, `${award.title} (${award.year}): ${award.description}`);
   }
   for (const s of profile.skills.languages) map.set(s.id, s.name);
+  for (const s of profile.skills.frameworks_and_testing ?? []) map.set(s.id, s.name);
   for (const s of profile.skills.tools_and_platforms) map.set(s.id, s.name);
   for (const s of profile.skills.transferable) map.set(s.id, `${s.name}: ${s.detail}`);
 

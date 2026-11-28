@@ -86,6 +86,7 @@ export function selectTailoredResume(
 
   const allSkills = [
     ...profile.skills.languages.map((s) => s.name),
+    ...(profile.skills.frameworks_and_testing ?? []).map((s) => s.name),
     ...profile.skills.tools_and_platforms.map((s) => s.name),
   ];
 
@@ -97,6 +98,7 @@ export function selectTailoredResume(
     ...selectedEducation.flatMap((ed) => [ed.id, ...ed.bullets.map((b) => b.id)]),
     ...selectedAwards.map((a) => a.id),
     ...profile.skills.languages.map((s) => s.id),
+    ...(profile.skills.frameworks_and_testing ?? []).map((s) => s.id),
     ...profile.skills.tools_and_platforms.map((s) => s.id),
   ];
 
