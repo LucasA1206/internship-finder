@@ -1,4 +1,5 @@
 import robotsParser from "robots-parser";
+import { fetchBoundedText } from "@/lib/security";
 
 const USER_AGENT = "internship-finder-bot";
 const cache = new Map<string, ReturnType<typeof robotsParser> | null>();
@@ -11,16 +12,12 @@ export async function isUrlAllowedByRobots(targetUrl: string): Promise<boolean> 
 
     if (parser === undefined) {
       const robotsUrl = `${origin}/robots.txt`;
-      const res = await fetch(robotsUrl, {
-        headers: { "User-Agent": USER_AGENT },
-        signal: AbortSignal.timeout(5000),
+      const res = await fetchBoundedText(robotsUrl, {
+        userAgent: USER_AGENT,
+        timeoutMs: 5000,
+        maxBytes: 128_000,
       });
-      if (res.ok) {
-        const body = await res.text();
-        parser = robotsParser(robotsUrl, body);
-      } else {
-        parser = null;
-      }
+      parser = res.ok ? robotsParser(robotsUrl, res.text) : null;
       cache.set(origin, parser);
     }
 

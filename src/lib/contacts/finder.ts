@@ -1,5 +1,6 @@
 import { isUrlAllowedByRobots } from "@/lib/discovery/robots";
 import { normalizeDomain } from "@/lib/guardrails/dedup-suppression";
+import { fetchBoundedText } from "@/lib/security";
 
 export interface FoundContact {
   name: string | null;
@@ -36,9 +37,9 @@ export async function findPublicContact(params: {
       const allowed = await isUrlAllowedByRobots(url);
       if (!allowed) continue;
 
-      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const res = await fetchBoundedText(url, { timeoutMs: 5000, maxBytes: 512_000 });
       if (!res.ok) continue;
-      const html = await res.text();
+      const html = res.text;
       const emails = (html.match(EMAIL_REGEX) ?? [])
         .map((e) => e.toLowerCase())
         .filter((e) => e.endsWith(`@${domain}`) && !e.includes("noreply") && !e.includes("example"));

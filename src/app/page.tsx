@@ -13,40 +13,37 @@ export default async function HomePage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-2xl bg-white border border-[#e4e0d8] rounded-xl p-8 shadow-sm space-y-6">
-        <div>
-          <div className="font-mono text-xs uppercase tracking-widest text-[#5c5b57] mb-2">
-            Personal Outreach &amp; Application Tool
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">internship-finder</h1>
-          <p className="text-sm text-[#5c5b57] mt-2 leading-relaxed">
-            <strong>internship-finder</strong> is a private, single-user web application built by Lucas Ableson to
-            discover Australian software engineering internships, tailor a one-page PDF resume from a verified profile,
-            draft personalised cold emails in Gmail, and track replies.
+    <main className="min-h-screen flex items-center justify-center px-6 py-12">
+      <div className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-8 space-y-6">
+        <header className="space-y-3">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)] break-words">
+            internship-finder
+          </h1>
+          <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
+            A single-user productivity tool by Lucas Ableson for discovering Australian software engineering
+            internships, tailoring one-page PDF resumes, drafting Gmail outreach, and tracking replies.
           </p>
-        </div>
+        </header>
 
-        <div className="bg-[#f7f5f0] border border-[#e4e0d8] rounded-lg p-4 space-y-2 text-xs text-[#141413]">
-          <div className="font-semibold">How Google &amp; Gmail Data Is Used</div>
-          <ul className="list-disc pl-4 space-y-1 text-[#5c5b57]">
+        <section className="bg-[var(--bg-canvas)] border border-[var(--border)] rounded-lg p-4 space-y-2 text-xs text-[var(--ink)]">
+          <h2 className="font-semibold">Google &amp; Gmail Data Usage</h2>
+          <ul className="list-disc pl-4 space-y-1 text-[var(--ink-muted)]">
             <li>
               <strong>Gmail Compose &amp; Send:</strong> Creates drafts with your tailored resume attached and sends
-              emails only after your explicit approval.
+              only after explicit approval.
             </li>
             <li>
-              <strong>Gmail Read-Only:</strong> Polls your outreach threads to detect replies and bounces automatically.
+              <strong>Gmail Read-Only:</strong> Checks outreach threads for replies and delivery bounces.
             </li>
             <li>
-              <strong>Single-User Access &amp; Compliance:</strong> Restricted exclusively to the authorised owner
-              account. This is a text-only job-search productivity tool (no image generation or media processing) and
-              adheres to the Google APIs Terms of Service and Limited Use policy.
+              <strong>Compliance:</strong> Text-only job-search workflow (no image generation or media processing),
+              adhering to the Google APIs Terms of Service and Limited Use policy.
             </li>
           </ul>
-        </div>
+        </section>
 
         {session?.user?.email ? (
-          <p className="text-xs text-red-700 font-mono">
+          <p className="text-xs text-[var(--danger-ink)] font-mono">
             Signed in as {session.user.email}, which is not the authorised owner account.
           </p>
         ) : null}
@@ -59,23 +56,23 @@ export default async function HomePage() {
         >
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-lg bg-[#141413] text-white text-sm font-medium hover:bg-[#2a2a28] transition-colors"
+            className="w-full py-2.5 px-4 rounded-lg bg-[var(--ink)] text-[var(--bg-surface)] text-sm font-medium hover:opacity-90 transition-opacity"
           >
             Sign in with Google
           </button>
         </form>
 
-        <div className="pt-4 border-t border-[#e4e0d8] flex items-center justify-between text-xs text-[#5c5b57]">
+        <footer className="pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--ink-muted)]">
           <span>internship-finder</span>
           <div className="flex items-center gap-4">
-            <Link href="/privacy" className="hover:text-[#141413] underline underline-offset-2">
+            <Link href="/privacy" className="hover:text-[var(--ink)] underline underline-offset-2">
               Privacy Policy
             </Link>
-            <Link href="/terms" className="hover:text-[#141413] underline underline-offset-2">
+            <Link href="/terms" className="hover:text-[var(--ink)] underline underline-offset-2">
               Terms of Service
             </Link>
           </div>
-        </div>
+        </footer>
       </div>
     </main>
   );

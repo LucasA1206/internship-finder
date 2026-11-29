@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireSession } from "@/lib/security";
 import { prisma } from "@/lib/db";
 import { getDailySendCap, isDryRunDefault } from "@/lib/env";
+
+const SettingsPatchSchema = z.object({
+  autoSendEnabled: z.boolean().optional(),
+  killSwitch: z.boolean().optional(),
+  dailySendCap: z.number().int().min(1).max(25).optional(),
+  dryRun: z.boolean().optional(),
+});
 
 export async function GET() {
   const auth = await requireSession();
@@ -32,22 +40,19 @@ export async function PATCH(req: NextRequest) {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
-  const body = (await req.json()) as {
-    autoSendEnabled?: boolean;
-    killSwitch?: boolean;
-    dailySendCap?: number;
-    dryRun?: boolean;
-  };
+  const parsed = SettingsPatchSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid settings payload" }, { status: 400 });
+  }
+  const body = parsed.data;
 
   const settings = await prisma.appSettings.upsert({
     where: { id: "default" },
     update: {
-      ...(typeof body.autoSendEnabled === "boolean" && { autoSendEnabled: body.autoSendEnabled }),
-      ...(typeof body.killSwitch === "boolean" && { killSwitch: body.killSwitch }),
-      ...(typeof body.dailySendCap === "number" && {
-        dailySendCap: Math.max(1, Math.min(25, body.dailySendCap)),
-      }),
-      ...(typeof body.dryRun === "boolean" && { dryRun: body.dryRun }),
+      ...(body.autoSendEnabled !== undefined && { autoSendEnabled: body.autoSendEnabled }),
+      ...(body.killSwitch !== undefined && { killSwitch: body.killSwitch }),
+      ...(body.dailySendCap !== undefined && { dailySendCap: body.dailySendCap }),
+      ...(body.dryRun !== undefined && { dryRun: body.dryRun }),
     },
     create: {
       id: "default",

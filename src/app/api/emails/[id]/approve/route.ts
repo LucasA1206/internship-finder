@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireSession } from "@/lib/security";
 import { prisma } from "@/lib/db";
 import { approveAndSendEmail } from "@/lib/pipeline/orchestrator";
 import { runEmailLint } from "@/lib/guardrails/email-lint";
 import { runFactCheck } from "@/lib/guardrails/fact-check";
 import { loadMasterProfile } from "@/lib/profile";
+
+const ApproveBodySchema = z
+  .object({
+    subject: z.string().trim().min(1).max(200).optional(),
+    body: z.string().trim().min(1).max(4000).optional(),
+  })
+  .default({});
 
 export async function POST(
   req: NextRequest,
@@ -14,10 +22,11 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const body = (await req.json().catch(() => ({}))) as {
-    subject?: string;
-    body?: string;
-  };
+  const parsed = ApproveBodySchema.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid email payload" }, { status: 400 });
+  }
+  const body = parsed.data;
 
   const existing = await prisma.email.findUnique({
     where: { id },

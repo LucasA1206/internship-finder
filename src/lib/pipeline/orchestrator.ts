@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { loadMasterProfile } from "@/lib/profile";
-import { getAIProvider } from "@/lib/ai/provider";
+import { DeterministicFallbackAIProvider, getAIProvider } from "@/lib/ai/provider";
 import { FAKE_DRY_RUN_COMPANIES, fetchFromPublicBoards } from "@/lib/discovery/sources";
 import { scoreCompanyFit } from "@/lib/discovery/scoring";
 import { findPublicContact } from "@/lib/contacts/finder";
@@ -9,23 +9,12 @@ import { renderResumePdfBuffer } from "@/lib/resume/pdf";
 import { storeResumePdf } from "@/lib/resume/storage";
 import { runFactCheck } from "@/lib/guardrails/fact-check";
 import { runEmailLint } from "@/lib/guardrails/email-lint";
-import { canSendEmail, isSuppressed, normalizeDomain } from "@/lib/guardrails/dedup-suppression";
-import { checkThreadStatus, createGmailDraft, sendGmailDraft } from "@/lib/gmail/client";
-import { getDailySendCap, isDryRunDefault } from "@/lib/env";
+import { isSuppressed, normalizeDomain } from "@/lib/guardrails/dedup-suppression";
+import { createGmailDraft } from "@/lib/gmail/client";
+import { getOrInitSettings } from "@/lib/pipeline/settings";
 
-async function getOrInitSettings() {
-  return prisma.appSettings.upsert({
-    where: { id: "default" },
-    update: {},
-    create: {
-      id: "default",
-      autoSendEnabled: false,
-      killSwitch: false,
-      dailySendCap: getDailySendCap(),
-      dryRun: isDryRunDefault(),
-    },
-  });
-}
+export { approveAndSendEmail } from "@/lib/pipeline/send";
+export { pollRepliesAndFollowUps } from "@/lib/pipeline/replies";
 
 export async function runPipelineBatch(options?: {
   useFakeFixtures?: boolean;
@@ -34,7 +23,7 @@ export async function runPipelineBatch(options?: {
   const settings = await getOrInitSettings();
   const profile = loadMasterProfile();
   const ai = options?.useFakeFixtures
-    ? new (await import("@/lib/ai/provider")).DeterministicFallbackAIProvider()
+    ? new DeterministicFallbackAIProvider()
     : getAIProvider();
   const limit = options?.limit ?? 5;
 
@@ -137,7 +126,6 @@ export async function runPipelineBatch(options?: {
         continue;
       }
 
-      // 2. Contact finding
       const foundContact =
         seed.fakeContact ??
         (await findPublicContact({
@@ -190,7 +178,6 @@ export async function runPipelineBatch(options?: {
         data: { status: "CONTACT_FOUND" },
       });
 
-      // 3. Resume tailoring + PDF
       const tailored = selectTailoredResume(profile, {
         name: company.name,
         industry: company.industry,
@@ -204,7 +191,6 @@ export async function runPipelineBatch(options?: {
         ...tailored.education.flatMap((ed) => ed.bullets.map((b) => b.text)),
       ];
 
-      // 4. Draft email + Humanizer
       const draft = await ai.draftColdEmail({
         companyName: company.name,
         companyRealFact: company.realFact,
@@ -216,7 +202,6 @@ export async function runPipelineBatch(options?: {
       });
       const humanizedBody = await ai.humanizeText(draft.body);
 
-      // 5. Mandatory Fact-Check & Lint
       const factCheck = runFactCheck({
         profile,
         citedFactIds: draft.citedFactIds,
@@ -322,160 +307,4 @@ export async function runPipelineBatch(options?: {
     });
     throw err;
   }
-}
-
-export async function approveAndSendEmail(emailId: string, mode: "APPROVAL" | "AUTO_SEND" = "APPROVAL") {
-  const settings = await getOrInitSettings();
-  const email = await prisma.email.findUnique({
-    where: { id: emailId },
-    include: { company: true, contact: true, resumeVersion: true },
-  });
-
-  if (!email) throw new Error("Email not found");
-  if (!email.factCheckPassed || !email.lintPassed) {
-    throw new Error("Cannot send: fact-check or lint did not pass.");
-  }
-  if (email.contact.confidence === "GUESSED") {
-    throw new Error("Cannot send to a GUESSED email address.");
-  }
-
-  const suppressions = await prisma.suppression.findMany();
-  if (isSuppressed(email.contact.email, email.company.domain, suppressions)) {
-    throw new Error("Cannot send: contact or domain is suppressed.");
-  }
-
-  const startOfDay = new Date();
-  startOfDay.setUTCHours(0, 0, 0, 0);
-  const sentTodayCount = await prisma.email.count({
-    where: { status: "SENT", sentAt: { gte: startOfDay } },
-  });
-
-  const capCheck = canSendEmail({
-    sentTodayCount,
-    dailyCap: settings.dailySendCap,
-    killSwitch: settings.killSwitch,
-    mode,
-  });
-  if (!capCheck.allowed) {
-    throw new Error(capCheck.reason);
-  }
-
-  let attachmentBytes: Buffer | undefined;
-  if (email.resumeVersion?.blobUrl?.startsWith("http")) {
-    const pdfRes = await fetch(email.resumeVersion.blobUrl).catch(() => null);
-    if (pdfRes?.ok) {
-      attachmentBytes = Buffer.from(await pdfRes.arrayBuffer());
-    }
-  }
-  if (!attachmentBytes) {
-    const profile = loadMasterProfile();
-    const tailored = selectTailoredResume(profile, {
-      name: email.company.name,
-      industry: email.company.industry,
-      techStack: email.company.techStack,
-      productSummary: email.company.productSummary,
-    });
-    attachmentBytes = await renderResumePdfBuffer(profile, tailored);
-  }
-
-  const sent = await sendGmailDraft({
-    draftId: email.gmailDraftId ?? "",
-    to: email.contact.email,
-    subject: email.subject,
-    body: email.body,
-    attachmentBytes,
-    dryRun: settings.dryRun,
-  });
-
-  const now = new Date();
-  const followUpDueAt = new Date(now.getTime() + 8 * 24 * 60 * 60 * 1000); // ~6 business days
-
-  await prisma.email.update({
-    where: { id: email.id },
-    data: {
-      status: "SENT",
-      approvedAt: email.approvedAt ?? now,
-      sentAt: now,
-      gmailMessageId: sent.messageId,
-      gmailThreadId: sent.threadId,
-      followUpDueAt,
-    },
-  });
-
-  await prisma.company.update({
-    where: { id: email.companyId },
-    data: { status: "SENT", lastContactedAt: now },
-  });
-
-  await prisma.event.create({
-    data: {
-      companyId: email.companyId,
-      type: "EMAIL_SENT",
-      payload: { emailId: email.id, messageId: sent.messageId, dryRun: settings.dryRun },
-    },
-  });
-
-  return { messageId: sent.messageId, threadId: sent.threadId };
-}
-
-export async function pollRepliesAndFollowUps() {
-  const sentEmails = await prisma.email.findMany({
-    where: { status: "SENT", gmailThreadId: { not: null } },
-    include: { company: true, contact: true },
-  });
-
-  let updated = 0;
-  for (const email of sentEmails) {
-    if (!email.gmailThreadId) continue;
-    const status = await checkThreadStatus(email.gmailThreadId);
-    if (status === "REPLIED") {
-      await prisma.email.update({
-        where: { id: email.id },
-        data: { status: "REPLIED", repliedAt: new Date() },
-      });
-      await prisma.company.update({
-        where: { id: email.companyId },
-        data: { status: "REPLIED" },
-      });
-      await prisma.event.create({
-        data: { companyId: email.companyId, type: "REPLY_DETECTED", payload: { emailId: email.id } },
-      });
-      updated++;
-    } else if (status === "BOUNCED") {
-      await prisma.email.update({
-        where: { id: email.id },
-        data: { status: "BOUNCED" },
-      });
-      await prisma.contact.update({
-        where: { id: email.contactId },
-        data: { bounced: true, suppressed: true },
-      });
-      await prisma.suppression.upsert({
-        where: { email: email.contact.email },
-        update: { reason: "BOUNCED" },
-        create: { email: email.contact.email, domain: email.company.domain, reason: "BOUNCED" },
-      });
-      await prisma.company.update({
-        where: { id: email.companyId },
-        data: { status: "CLOSED" },
-      });
-      await prisma.event.create({
-        data: { companyId: email.companyId, type: "BOUNCE_DETECTED", payload: { emailId: email.id } },
-      });
-      updated++;
-    } else if (
-      email.kind === "INITIAL" &&
-      email.followUpDueAt &&
-      email.followUpDueAt <= new Date() &&
-      email.company.status === "SENT"
-    ) {
-      await prisma.company.update({
-        where: { id: email.companyId },
-        data: { status: "FOLLOW_UP_DUE" },
-      });
-      updated++;
-    }
-  }
-
-  return { checked: sentEmails.length, updated };
 }

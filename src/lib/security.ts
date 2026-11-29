@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { getAllowedEmail } from "@/lib/env";
+import { isValidCronHeader } from "@/lib/security-core";
+
+export * from "@/lib/security-core";
 
 export async function requireSession() {
   const session = await auth();
@@ -15,9 +18,7 @@ export async function requireSession() {
 }
 
 export function requireCronSecret(req: NextRequest) {
-  const expected = process.env.CRON_SECRET;
-  const header = req.headers.get("authorization");
-  if (!expected || header !== `Bearer ${expected}`) {
+  if (!isValidCronHeader(req.headers.get("authorization"), process.env.CRON_SECRET)) {
     return {
       ok: false as const,
       response: NextResponse.json({ error: "Unauthorized cron" }, { status: 401 }),

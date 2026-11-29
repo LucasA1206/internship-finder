@@ -104,21 +104,29 @@ export function loadMasterProfile(): MasterProfile {
   if (cachedProfile) return cachedProfile;
 
   const envJson = process.env.MASTER_PROFILE_JSON;
-  let raw: string;
+  const filePath = path.join(process.cwd(), "data", "master-profile.json");
+  let rawJson: unknown = null;
 
   if (envJson && envJson.trim().length > 0) {
-    raw = envJson;
-  } else {
-    const filePath = path.join(process.cwd(), "data", "master-profile.json");
+    try {
+      rawJson = JSON.parse(envJson);
+    } catch {
+      if (!fs.existsSync(filePath)) {
+        throw new Error("MASTER_PROFILE_JSON is invalid JSON and data/master-profile.json was not found.");
+      }
+    }
+  }
+
+  if (rawJson === null) {
     if (!fs.existsSync(filePath)) {
       throw new Error(
         "Master profile not found. Set MASTER_PROFILE_JSON or provide data/master-profile.json."
       );
     }
-    raw = fs.readFileSync(filePath, "utf8");
+    rawJson = JSON.parse(fs.readFileSync(filePath, "utf8"));
   }
 
-  const parsed = MasterProfileSchema.parse(JSON.parse(raw));
+  const parsed = MasterProfileSchema.parse(rawJson);
   cachedProfile = parsed;
   return parsed;
 }

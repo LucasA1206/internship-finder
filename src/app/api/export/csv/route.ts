@@ -1,14 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireSession } from "@/lib/security";
+import { escapeCsvCell as escapeCsv, requireSession } from "@/lib/security";
 import { prisma } from "@/lib/db";
-
-function escapeCsv(val: string | number | null | undefined): string {
-  const str = val === null || val === undefined ? "" : String(val);
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
 
 export async function GET() {
   const auth = await requireSession();

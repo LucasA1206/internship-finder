@@ -9,14 +9,13 @@ export default async function LoginPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-md bg-white border border-[#e4e0d8] rounded-xl p-8 shadow-sm">
-        <div className="font-mono text-xs uppercase tracking-widest text-[#5c5b57] mb-2">
-          Single-User Console
+      <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-8 space-y-5">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)]">internship-finder</h1>
+          <p className="text-sm text-[var(--ink-muted)]">
+            Sign in with your authorised Google account to review drafts, approve sends, and track replies.
+          </p>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight mb-2">internship-finder</h1>
-        <p className="text-sm text-[#5c5b57] mb-6">
-          Sign in with your authorised Google account to review drafts, approve sends, and track replies.
-        </p>
 
         <form
           action={async () => {
@@ -26,23 +25,22 @@ export default async function LoginPage() {
         >
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-lg bg-[#141413] text-white text-sm font-medium hover:bg-[#2a2a28] transition-colors"
+            className="w-full py-2.5 px-4 rounded-lg bg-[var(--ink)] text-[var(--bg-surface)] text-sm font-medium hover:opacity-90 transition-opacity"
           >
             Sign in with Google
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#e4e0d8] flex items-center justify-center gap-4 text-xs text-[#5c5b57]">
+        <div className="pt-4 border-t border-[var(--border)] flex items-center justify-center gap-4 text-xs text-[var(--ink-muted)]">
           <a
             href={process.env.NEXT_PUBLIC_PRIVACY_URL || "/privacy"}
-            className="hover:text-[#141413] underline underline-offset-2"
+            className="hover:text-[var(--ink)] underline underline-offset-2"
           >
             Privacy Policy
           </a>
-          <span>·</span>
           <a
             href={process.env.NEXT_PUBLIC_TERMS_URL || "/terms"}
-            className="hover:text-[#141413] underline underline-offset-2"
+            className="hover:text-[var(--ink)] underline underline-offset-2"
           >
             Terms of Service
           </a>

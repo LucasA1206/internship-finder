@@ -1,19 +1,47 @@
+/* Hallmark v2.0.0 | direction: custom editorial-instrument | critique: tokenized surfaces, focus-visible, clip overflow */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   --bg-canvas: #f7f5f0;
-  --bg-card: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #fcfbf9;
   --ink: #141413;
   --ink-muted: #5c5b57;
   --border: #e4e0d8;
   --accent: #c84b31;
   --sage: #1b6b4a;
+  --sage-bg: #ecfdf5;
+  --sage-border: #a7f3d0;
+  --warn-ink: #78350f;
+  --warn-bg: #fef3c7;
+  --warn-border: #fcd34d;
+  --danger-ink: #7f1d1d;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
 }
 
+html,
 body {
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--ink);
   font-feature-settings: "ss01" on, "cv01" on;
+}
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
